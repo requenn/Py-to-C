@@ -145,78 +145,110 @@ class BinOpNode:
 
 
 class AssignNode:
-    """Узел присваивания значения переменной."""
+    """Узел синтаксического дерева для операции присваивания значения переменной."""
 
     def __init__(self, target, value):
-        """Сохраняет имя целевой переменной и узел выражения
-
-        :param target: Название переменной, куда сохраняем
-        :type target: str
-        :param value: Узел выражения, результат которого присваивается
-        :type value: NumberNode or BoolNode or VariableNode or BinOpNode
         """
-        self.target = target
-        self.value = value
+        Создаёт узел присваивания.
+
+        :param target: Имя переменной в левой части присваивания.
+        :type target: str
+        :param value: Узел выражения в правой части присваивания.
+        :type value: NumberNode | BoolNode | VariableNode | BinOpNode
+        """
+        self.target = target 
+        self.value = value    
 
     def __str__(self):
-        """Выводит присваивание как в py
+        """
+        Возвращает строковое представление инструкции присваивания.
 
-        :return: Строка вида 'x = выражение'.
+        :return: Строка вида 'переменная = выражение'.
         :rtype: str
         """
-        return f"{self.target} = {self.value}"
+        return f"{self.target} = {self.value}"  
 
     def to_c(self, declared_vars):
-        """Создает строку присваивания на Си с типом object_t*
+        """
+        Генерирует код Си для объявления переменной, её регистрации в GC и присваивания.
 
-        :param declared_vars: Множество уже объявленных ранее переменных
-        :type declared_vars: set
-        :return: Строка на С (object_t* x = INT(5)').
+        :param declared_vars: Множество уже объявленных в функции main переменных.
+        :type declared_vars: set[str]
+        :return: Блок строк кода на языке Си с отступами.
         :rtype: str
         """
-        expr_c = self.value.to_c()
+        expr_c = self.value.to_c()  
+        lines = []                  
+  
         if self.target not in declared_vars:
-            declared_vars.add(self.target)
-            return f"    object_t* {self.target} = {expr_c};"
-        return f"    {self.target} = {expr_c};"
+            declared_vars.add(self.target)  
+
+            lines.append(f"    object_t* {self.target} = NULL;")
+            lines.append(f"    gc_register_var(&{self.target});")
+        lines.append(f"    {self.target} = {expr_c};")
+        return "\n".join(lines) 
 
 
 class ProgramNode:
-    """Корневой узел синтаксического дерева всей программы."""
+    """Корневой узел абстрактного синтаксического дерева всей программы."""
 
     def __init__(self, statements):
-        """Запоминает список всех строк программы
+        """
+        Создаёт корневой узел программы.
 
-        :param statements: Список узлов (AssignNode).
+        :param statements: Список всех инструкций присваивания программы.
         :type statements: list[AssignNode]
         """
-        self.statements = statements
+        self.statements = statements  
 
     def __str__(self):
-        """Собирает все строки программы в один текст через перенос строки
+        """
+        Восстанавливает исходный текст программы из дерева AST.
 
-        :return: Весь исходный код в виде строки.
+        :return: Полный текст программы, разделённый переносами строк.
         :rtype: str
         """
-        return "\n".join(str(stmt) for stmt in self.statements)
+        return "\n".join(str(stmt) for stmt in self.statements)  
 
     def to_c(self):
-        """Формирует полноценный файл на С с инклудами и функцией main
+        """
+        Генерирует полный исходный файл Си с подключением runtime, сборкой мусора и выводом результатов.
 
-        :return: Готовый текст файла программы на С
+        :return: Готовый к компиляции исходный код программы на языке Си.
         :rtype: str
         """
-        declared_vars = set()
-        c_lines = [stmt.to_c(declared_vars) for stmt in self.statements]
-        body = "\n".join(c_lines)
+        declared_vars = set() 
+        ordered_vars = []      
+        c_lines = []           
 
+
+        for stmt in self.statements:
+
+            if stmt.target not in ordered_vars:
+                ordered_vars.append(stmt.target)
+
+            c_lines.append(stmt.to_c(declared_vars))
+
+        body = "\n".join(c_lines)  
+
+
+        print_lines = ['    printf("\\n--- Computation Results ---\\n");']
+        for var in ordered_vars:
+            print_lines.append(f'    printf("{var} = ");')    
+            print_lines.append(f"    print_object({var});")    
+        prints_block = "\n".join(print_lines)                  
+
+ 
         return (
-            '#include <stdio.h>\n'
-            '#include "object.h"\n\n'
-            'int main(void) {\n'
-            f'{body}\n'
-            '    return 0;\n'
-            '}\n'
+            "#include <stdio.h>\n"
+            '#include "runtime/object.h"\n'
+            '#include "runtime/memory.h"\n\n'
+            "int main(void) {\n"
+            f"{body}\n\n"
+            "    gc_collect();\n\n"
+            f"{prints_block}\n"
+            "    return 0;\n"
+            "}\n"
         )
 
 
