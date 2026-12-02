@@ -1,19 +1,42 @@
-﻿flag_t = True
-flag_f = False
-n_int = 42
-n_float = 3.14159
-zero = 0
-sum_res = n_int + 10
-diff_res = 100 - n_int
-prod_res = n_int * 2
-div_res = 10 / 4
-div_res = 10.5
-mixed_sum = n_int + n_float
-bool_math = flag_t + 10 - flag_f
-expr = (n_int + 8) * 2 - (100 / 4) + (flag_t * 5)
-pow_simple = 2 ** 3
-a = 10
-b = a
-res = b
-a = 20
-res = a + b + flag_f
+﻿# базовые переменные
+x = 10
+y = 2.5
+ok = True
+bad = False
+minus = -5
+
+# математика и типы
+math_res = (x + 2) * 3 - 10 / 2 + 2 ** 3 + minus + ok - bad
+print(math_res)
+
+# сравнения и логика
+check = (x == 10) and (x != 5) and (x < 20) and (x > 1) and (x <= 10) and (x >= 10)
+logic = check or not ok
+print(logic)
+
+# цикл for
+total = 0
+for i in range(1, 6, 2):
+    if i == 3:
+        continue
+    total = total + i
+print(total)
+
+# цикл while
+n = 0
+while n < 10:
+    n = n + 3
+    if n >= 6:
+        break
+print(n)
+
+# условие if elif else и простой расчет в конце
+if total > 10:
+    bonus = 50
+elif logic:
+    bonus = 20
+else:
+    bonus = 0
+
+answer = total + n + bonus
+print(answer)
